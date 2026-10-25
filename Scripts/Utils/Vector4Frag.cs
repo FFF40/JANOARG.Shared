@@ -4,10 +4,10 @@ namespace JANOARG.Shared.Utils
 {
     public struct Vector4Frag
     {
-        public float? x { get; set; }
-        public float? y { get; set; }
-        public float? z { get; set; }
-        public float? w { get; set; }
+        private float? x { get;}
+        private float? y { get;}
+        private float? z { get;}
+        private float? w { get;}
 
         public Vector4Frag(float? x = null, float? y = null, float? z = null, float? w = null)
         {
@@ -25,6 +25,17 @@ namespace JANOARG.Shared.Utils
             if (right.w.HasValue) left.w = right.w.Value;
 
             return left;
+        }
+        
+        // Multiply a Unity Color with a Vector4Frag
+        public static Color operator *(Color left, Vector4Frag right)
+        {
+            return new Color(
+                right.x ?? left.r,  // Override red if x is defined
+                right.y ?? left.g,  // Override green if y is defined
+                right.z ?? left.b,  // Override blue if z is defined
+                right.w ?? left.a   // Override alpha if w is defined
+            );
         }
     }
 }
