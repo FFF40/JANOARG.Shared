@@ -291,6 +291,14 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public virtual void Advance(float time)
         {
+            // fast path: nothing to animate. must run before allocating CurrentValues,
+            // since most storyboardables have no timestamps.
+            if (Storyboard.Timestamps.Count == 0)
+            {
+                CurrentTime = time;
+                return;
+            }
+
             // Initialize current value of each timestamp type if they don't exist
             if (CurrentValues == null) 
             {
@@ -298,13 +306,6 @@ namespace JANOARG.Shared.Data.ChartInfo
             
                 foreach (TimestampType timestampType in timestampTypes)
                     CurrentValues[(int)timestampType.ID] = timestampType.StoryboardGetter(this);
-            }
-
-            // Fast-path: nothing to animate, skip the entire timestamp loop.
-            if (Storyboard.Timestamps.Count == 0)
-            {
-                CurrentTime = time;
-                return;
             }
 
             bool removedAny = false;
@@ -387,6 +388,15 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public override void Advance(float time)
         {
+            // fast path: nothing to animate. must run before allocating CurrentValues /
+            // _TimestampIndex. most lane steps and hit objects have no timestamps, and those
+            // allocations caused the first-advance GC spikes.
+            if (Storyboard.Timestamps.Count == 0)
+            {
+                CurrentTime = time;
+                return;
+            }
+
             if (CurrentValues == null)
             {
                 CurrentValues = new float[srTimestampIDValues.Length];
