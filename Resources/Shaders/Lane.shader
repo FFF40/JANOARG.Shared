@@ -10,54 +10,70 @@ Shader "JANOARG/Lane/Default"
     }
     SubShader
     {
-        Tags { "Queue"="Transparent" "RenderType"="Fade" "IgnoreProjectors"="True" }
+        // Plain unlit pass: works under both the Built-in pipeline and URP's
+        // SRPDefaultUnlit path. Surface shaders are not supported by SRP, which is
+        // why this is a regular vertex/fragment shader.
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
         LOD 200
-        Cull Off
-        ZWrite Off
 
-        CGPROGRAM
-        // Unlit: the lane ribbon is a flat colour, so the previous Standard PBR + forward-shadow
-        // path was pure per-pixel cost (a large one on mobile GPUs). LightingUnlit returns the
-        // albedo directly, and the flags strip the ambient / vertex-light / additive-light /
-        // meta variants that a flat transparent ribbon never uses.
-        #pragma surface surf Unlit alpha:fade noforwardadd noambient novertexlights nometa
-        #pragma target 3.0
-
-        sampler2D _MainTex;
-
-        struct Input
+        Pass
         {
-            float2 uv_MainTex;
-            float3 worldPos;
-        };
+            Cull Off
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
 
-        fixed4 _Color;
-        float _FadeStart;
-        float _FadeEnd;
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
 
-        void surf (Input IN, inout SurfaceOutput o)
-        {
-            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            #include "UnityCG.cginc"
 
-            float dist = distance(_WorldSpaceCameraPos, IN.worldPos);
-            float fadeAlpha = 1 - saturate((dist - _FadeStart) / (_FadeEnd - _FadeStart));
+            sampler2D _MainTex;
+            float4 _MainTex_ST;
+            fixed4 _Color;
+            float _FadeStart;
+            float _FadeEnd;
 
-            float alpha = c.a * fadeAlpha;
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float2 uv : TEXCOORD0;
+            };
 
-            // The far end of every lane fades to alpha 0 but still rasterises and blends. Discard
-            // those fragments: for a ZWrite-off transparent pass this is pure fillrate/blend saving
-            // right where the lane overdraw is worst.
-            clip(alpha - 0.004);
+            struct v2f
+            {
+                float2 uv : TEXCOORD0;
+                float3 worldPos : TEXCOORD1;
+                float4 vertex : SV_POSITION;
+            };
 
-            o.Albedo = c.rgb;
-            o.Alpha = alpha;
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
+                return o;
+            }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+                fixed4 c = tex2D(_MainTex, i.uv) * _Color;
+
+                float dist = distance(_WorldSpaceCameraPos, i.worldPos);
+                float fadeAlpha = 1 - saturate((dist - _FadeStart) / (_FadeEnd - _FadeStart));
+
+                float alpha = c.a * fadeAlpha;
+
+                // The far end of every lane fades to alpha 0 but still rasterises and blends.
+                // Discard those fragments: for a ZWrite-off transparent pass this is pure
+                // fillrate/blend saving right where the lane overdraw is worst.
+                clip(alpha - 0.004);
+
+                return fixed4(c.rgb, alpha);
+            }
+            ENDCG
         }
-
-        half4 LightingUnlit(SurfaceOutput s, half3 lightDir, half atten)
-        {
-            return half4(s.Albedo, s.Alpha);
-        }
-        ENDCG
     }
-    FallBack "Diffuse"
 }
