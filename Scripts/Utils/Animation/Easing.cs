@@ -617,6 +617,8 @@ namespace JANOARG.Shared.Utils.Animation
                 elapsedTime += Time.deltaTime;
             }
         }
+        public static IEnumerator AnimateText(TMP_Text text, float duration, float xOffset, Action<TMP_Text, TMP_CharacterInfo, float> letterCallback)
+            => AnimateText(text, duration, xOffset, (charInfo, x) => letterCallback(text, charInfo, x));
         
         private const float _BACK_OVERSHOOT        = 1.70158f;
         private const float _BACK_SCALED_OVERSHOOT = _BACK_OVERSHOOT * 1.525f;
