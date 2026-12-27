@@ -85,6 +85,8 @@ namespace JANOARG.Shared.Data.Files
 
                         if (tokens.Length >= 7)
                         {
+                            ulong uuid = ExtractUuidFromTokens(tokens, 6);
+
                             Timestamp ts = new()
                             {
                                 ID = (TimestampIDs)Enum.Parse(typeof(TimestampIDs), tokens[1]),
@@ -93,7 +95,7 @@ namespace JANOARG.Shared.Data.Files
                                 Target = ParseFloat(tokens[4]),
                                 From = tokens[5] == "_" ? float.NaN : ParseFloat(tokens[5]),
                                 Easing = ParseEasing(tokens[6]),
-                                UUID = ParseUuidFromTokens(tokens, 7) 
+                                UUID = uuid
                             };
 
                             if (currentStoryboard == null)
@@ -118,12 +120,14 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 8)
                                     throw new Exception("Not enough tokens (minimum 8, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 7);
+
                                 LaneGroup group = new()
                                 {
                                     Position = new Vector3(ParseFloat(tokens[2]), ParseFloat(tokens[3]), ParseFloat(tokens[4])),
                                     Rotation = new Vector3(ParseFloat(tokens[5]), ParseFloat(tokens[6]), ParseFloat(tokens[7])),
-                                    UUID = ParseUuidFromTokens(tokens, 8) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = group;
@@ -136,7 +140,9 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 10)
                                     throw new Exception("Not enough tokens (minimum 10, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 9);
+
                                 LaneStyle style = new()
                                 {
                                     LaneColor = new Color(
@@ -145,7 +151,7 @@ namespace JANOARG.Shared.Data.Files
                                     JudgeColor = new Color(
                                         ParseFloat(tokens[6]), ParseFloat(tokens[7]),
                                         ParseFloat(tokens[8]), ParseFloat(tokens[9])),
-                                    UUID = ParseUuidFromTokens(tokens, 10) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = style;
@@ -158,7 +164,9 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 14)
                                     throw new Exception("Not enough tokens (minimum 14, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 13);
+
                                 HitStyle style = new()
                                 {
                                     HoldTailColor = new Color(
@@ -170,7 +178,7 @@ namespace JANOARG.Shared.Data.Files
                                     CatchColor = new Color(
                                         ParseFloat(tokens[10]), ParseFloat(tokens[11]),
                                         ParseFloat(tokens[12]), ParseFloat(tokens[13])),
-                                    UUID = ParseUuidFromTokens(tokens, 14) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = style;
@@ -183,7 +191,9 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 9)
                                     throw new Exception("Not enough tokens (minimum 9, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 8);
+
                                 Lane lane = new()
                                 {
                                     Position = new Vector3(
@@ -193,7 +203,7 @@ namespace JANOARG.Shared.Data.Files
                                         ParseFloat(tokens[5]), ParseFloat(tokens[6]),
                                         ParseFloat(tokens[7])),
                                     StyleIndex = ParseInt(tokens[8]),
-                                    UUID = ParseUuidFromTokens(tokens, 9) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = currentLane = lane;
@@ -206,7 +216,9 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 12)
                                     throw new Exception("Not enough tokens (minimum 12, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 11);
+
                                 LaneStep step = new()
                                 {
                                     Offset = ParseTime(tokens[2]),
@@ -218,7 +230,7 @@ namespace JANOARG.Shared.Data.Files
                                     EndEaseX = ParseEasing(tokens[9]),
                                     EndEaseY = ParseEasing(tokens[10]),
                                     Speed = ParseFloat(tokens[11]),
-                                    UUID = ParseUuidFromTokens(tokens, 12) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = step;
@@ -231,7 +243,9 @@ namespace JANOARG.Shared.Data.Files
                             {
                                 if (tokens.Length < 9)
                                     throw new Exception("Not enough tokens (minimum 9, got " + tokens.Length + ").");
-                                
+
+                                ulong uuid = ExtractUuidFromTokens(tokens, 8);
+
                                 HitObject hit = new()
                                 {
                                     Type = ParseEnum<HitObject.HitType>(tokens[2]),
@@ -243,7 +257,7 @@ namespace JANOARG.Shared.Data.Files
                                     FlickDirection = tokens[7].Length > 1 ? ParseFloat(tokens[7][1..]) : float.NaN,
                                     StyleIndex = ParseInt(tokens[8]),
                                     IsFake = tokens.Length > 9 && (tokens[9] == "_"),
-                                    UUID = ParseUuidFromTokens(tokens, 9) 
+                                    UUID = uuid
                                 };
 
                                 currentObject = hit;
@@ -261,6 +275,10 @@ namespace JANOARG.Shared.Data.Files
                         int pos = line.IndexOf(": ", StringComparison.InvariantCulture);
                         string key = line[..pos];
                         string value = line[(pos + 2)..].Trim();
+                        ulong metadataUuid = 0;
+
+                        if (key != "GroupUuid" && currentObject is IUuidIdentifiableChartObject)
+                            value = ExtractUuidFromMetadata(value, out metadataUuid);
 
                         switch (currentObject)
                         {
@@ -387,6 +405,9 @@ namespace JANOARG.Shared.Data.Files
                                 }
                                 break;
                         }
+
+                        if (metadataUuid != 0)
+                            SetUuid(currentObject, metadataUuid);
                     }
                     else if (currentObject?.ToString() == "version")
                     {
@@ -452,7 +473,13 @@ namespace JANOARG.Shared.Data.Files
         {
             if (string.IsNullOrEmpty(str))
                 return 0;
-            
+
+            str = str.Trim();
+            if (str.StartsWith("@"))
+                str = str[1..];
+            if (string.IsNullOrEmpty(str))
+                return 0;
+
             // Try Base64 first
             try
             {
@@ -464,32 +491,80 @@ namespace JANOARG.Shared.Data.Files
             {
                 // Not valid Base64, try legacy ulong format
             }
-            
+
             // Fallback to legacy ulong format for backwards compatibility
             if (ulong.TryParse(str, out var uuid))
                 return uuid;
-            
+
             return 0;
         }
 
-        private static ulong ParseUuidFromTokens(string[] tokens, int startIndex)
+        private static ulong ExtractUuidFromTokens(string[] tokens, int startIndex)
         {
             for (int i = startIndex; i < tokens.Length; i++)
             {
-                if (tokens[i].StartsWith("@"))
-                {
-                    string base64Part = tokens[i][1..];
-                    
-                    if (string.IsNullOrEmpty(base64Part))
-                        continue;
-                    
-                    ulong uuid = ParseUuidString(base64Part);
-                    if (uuid > 0)
-                        return uuid;
-                }
+                int at = tokens[i].IndexOf('@');
+                if (at < 0)
+                    continue;
+
+                string uuidPart = tokens[i][(at + 1)..];
+                tokens[i] = tokens[i][..at];
+
+                ulong uuid = ParseUuidString(uuidPart);
+                if (uuid > 0)
+                    return uuid;
             }
+
             return 0;
-        }        
+        }
+
+        private static string ExtractUuidFromMetadata(string value, out ulong uuid)
+        {
+            uuid = 0;
+            string[] tokens = value.Split(' ');
+
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                int at = tokens[i].IndexOf('@');
+                if (at < 0)
+                    continue;
+
+                ulong parsed = ParseUuidString(tokens[i][(at + 1)..]);
+                if (parsed == 0)
+                    continue;
+
+                tokens[i] = tokens[i][..at];
+                uuid = parsed;
+                break;
+            }
+
+            return string.Join(" ", tokens).TrimEnd();
+        }
+
+        private static void SetUuid(object target, ulong uuid)
+        {
+            switch (target)
+            {
+                case LaneGroup group:
+                    group.UUID = uuid;
+                    break;
+                case LaneStyle laneStyle:
+                    laneStyle.UUID = uuid;
+                    break;
+                case HitStyle hitStyle:
+                    hitStyle.UUID = uuid;
+                    break;
+                case Lane lane:
+                    lane.UUID = uuid;
+                    break;
+                case LaneStep step:
+                    step.UUID = uuid;
+                    break;
+                case HitObject hit:
+                    hit.UUID = uuid;
+                    break;
+            }
+        }
         
         private static int ParseInt(string number)
         {
