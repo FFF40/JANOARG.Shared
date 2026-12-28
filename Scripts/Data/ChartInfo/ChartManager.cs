@@ -491,8 +491,8 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public LaneStyleManager GetLaneStyle(ulong styleUuid, int fallbackIndex)
         {
-            if (styleUuid != 0 && LaneStylesByUuid.TryGetValue(styleUuid, out LaneStyleManager style))
-                return style;
+            if (styleUuid != 0)
+                return LaneStylesByUuid.TryGetValue(styleUuid, out LaneStyleManager style) ? style : null;
 
             return fallbackIndex >= 0 && fallbackIndex < LaneStyles.Count
                 ? LaneStyles[fallbackIndex]
@@ -501,8 +501,8 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public HitStyleManager GetHitStyle(ulong styleUuid, int fallbackIndex)
         {
-            if (styleUuid != 0 && HitStylesByUuid.TryGetValue(styleUuid, out HitStyleManager style))
-                return style;
+            if (styleUuid != 0)
+                return HitStylesByUuid.TryGetValue(styleUuid, out HitStyleManager style) ? style : null;
 
             return fallbackIndex >= 0 && fallbackIndex < HitStyles.Count
                 ? HitStyles[fallbackIndex]
