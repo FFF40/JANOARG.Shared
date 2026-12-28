@@ -138,7 +138,9 @@ Interface: {EncodeColor(chart.Palette.InterfaceColor)}{EncodeStoryboard(chart.Pa
                     ? $"\n{indent2}GroupUuid: {EncodeUuid(group.GroupUuid)}"
                     : "";
 
-            string str = $"{indent}+ Group {EncodeVector(group.Position)} {EncodeVector(group.Rotation)} {EncodeUuid(group.UUID)}\n{indent2}Name: {group.Name}{parentGroupEncode}{parentGroupUuidEncode}{EncodeStoryboard(group, depth + INDENT_SIZE)}\n";
+            string zOrderEncode = $"\n{indent2}ZOrder: {group.ZOrder.ToString(CultureInfo.InvariantCulture)}";
+
+            string str = $"{indent}+ Group {EncodeVector(group.Position)} {EncodeVector(group.Rotation)} {EncodeUuid(group.UUID)}\n{indent2}Name: {group.Name}{parentGroupEncode}{parentGroupUuidEncode}{zOrderEncode}{EncodeStoryboard(group, depth + INDENT_SIZE)}\n";
 
             return str;
         }
@@ -235,8 +237,9 @@ Interface: {EncodeColor(chart.Palette.InterfaceColor)}{EncodeStoryboard(chart.Pa
             string laneGroup = !string.IsNullOrEmpty(lane.Group)? $"\n{indent2}Group: {lane.Group}" : string.Empty;
             string laneGroupUuid = lane.GroupUuid != 0 ? $"\n{indent2}GroupUuid: {EncodeUuid(lane.GroupUuid)}" : string.Empty;
             string laneStyleUuid = lane.StyleUuid != 0 ? $"\n{indent2}StyleUuid: {EncodeUuid(lane.StyleUuid)}" : string.Empty;
+            string laneZOrder = $"\n{indent2}ZOrder: {lane.ZOrder.ToString(CultureInfo.InvariantCulture)}";
 
-            string laneInfo = $"{laneName}{laneGroup}{laneGroupUuid}{laneStyleUuid}";
+            string laneInfo = $"{laneName}{laneGroup}{laneGroupUuid}{laneStyleUuid}{laneZOrder}";
             string laneStyleIndex = lane.StyleIndex.ToString(CultureInfo.InvariantCulture);
 
             string EncodeAllLaneStep()

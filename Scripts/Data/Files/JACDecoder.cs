@@ -345,6 +345,9 @@ namespace JANOARG.Shared.Data.Files
                                     case "GroupUuid":
                                         group.GroupUuid = ParseUuidString(value);
                                         break;
+                                    case "ZOrder":
+                                        group.ZOrder = ParseInt(value);
+                                        break;
                                 }
                                 break;
                             
@@ -404,6 +407,9 @@ namespace JANOARG.Shared.Data.Files
                                         break;
                                     case "StyleUuid":
                                         lane.StyleUuid = ParseUuidString(value);
+                                        break;
+                                    case "ZOrder":
+                                        lane.ZOrder = ParseInt(value);
                                         break;
                                 }
                                 break;

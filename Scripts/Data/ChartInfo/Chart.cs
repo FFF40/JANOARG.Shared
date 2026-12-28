@@ -478,6 +478,7 @@ namespace JANOARG.Shared.Data.ChartInfo
         public Vector3 Rotation;
         public string  Group;
         public ulong   GroupUuid;
+        public int     ZOrder;
 
         public override TimestampType[] timestampTypes => ThisTimestampTypes;
         public static TimestampType[] ThisTimestampTypes = {
@@ -540,6 +541,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Storyboard = Storyboard.SelfReference(),
                 Group = Group,
                 GroupUuid = GroupUuid,
+                ZOrder = ZOrder,
                 
                 // UUID CANNOT BE CLONED
                 UUID = 0
@@ -574,6 +576,7 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public string Group;
         public ulong  GroupUuid;
+        public int    ZOrder;
 
         public int   StyleIndex = 0;
         public ulong StyleUuid;
@@ -713,6 +716,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Rotation = new Vector3(Rotation.x, Rotation.y, Rotation.z),
                 Group = Group,
                 GroupUuid = GroupUuid,
+                ZOrder = ZOrder,
                 StyleIndex = StyleIndex,
                 StyleUuid = StyleUuid,
                 Storyboard = Storyboard.SelfReference(),
