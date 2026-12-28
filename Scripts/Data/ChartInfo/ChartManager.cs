@@ -119,23 +119,11 @@ namespace JANOARG.Shared.Data.ChartInfo
             }
         }
 
-        /// <summary>
-        /// Resolves a parent group UUID-first, falling back to the legacy name reference
-        /// when the chart or object has not been migrated yet.
-        /// </summary>
-        public LaneGroupManager ResolveGroupManager(ulong groupUuid, string groupName)
+        public LaneGroupManager ResolveGroupManager(ulong groupUuid)
         {
-            if (groupUuid != 0)
-                return Groups.TryGetValue(groupUuid, out LaneGroupManager manager) ? manager : null;
-
-            if (!string.IsNullOrEmpty(groupName))
-            {
-                foreach (LaneGroupManager candidate in Groups.Values)
-                    if (candidate.CurrentGroup?.Name == groupName)
-                        return candidate;
-            }
-
-            return null;
+            return groupUuid != 0 && Groups.TryGetValue(groupUuid, out LaneGroupManager manager)
+                ? manager
+                : null;
         }
 
         /// <param name="activeMask">
@@ -517,7 +505,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             FinalRotation = Quaternion.Euler(CurrentGroup.Rotation);
             originalUuid = originalUuid != 0 ? originalUuid : CurrentGroup.UUID;
 
-            LaneGroupManager group = main.ResolveGroupManager(CurrentGroup.GroupUuid, CurrentGroup.Group);
+            LaneGroupManager group = main.ResolveGroupManager(CurrentGroup.GroupUuid);
             if (group != null)
             {
                 if (originalUuid == group.CurrentGroup.UUID)
@@ -957,7 +945,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             FinalPosition = Current.Position;
             FinalRotation = Quaternion.Euler(Current.Rotation);
 
-            LaneGroupManager parentGroup = main.ResolveGroupManager(Current.GroupUuid, Current.Group);
+            LaneGroupManager parentGroup = main.ResolveGroupManager(Current.GroupUuid);
             parentGroup?.Get(ref FinalPosition, ref FinalRotation);
 
             StartPosLocal = StartPos = verts[stepCount * 2 - 2] - Vector3.forward * CurrentDistance;
