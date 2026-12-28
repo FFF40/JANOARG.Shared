@@ -119,6 +119,25 @@ namespace JANOARG.Shared.Data.ChartInfo
             }
         }
 
+        /// <summary>
+        /// Resolves a parent group UUID-first, falling back to the legacy name reference
+        /// when the chart or object has not been migrated yet.
+        /// </summary>
+        public LaneGroupManager ResolveGroupManager(ulong groupUuid, string groupName)
+        {
+            if (groupUuid != 0)
+                return Groups.TryGetValue(groupUuid, out LaneGroupManager manager) ? manager : null;
+
+            if (!string.IsNullOrEmpty(groupName))
+            {
+                foreach (LaneGroupManager candidate in Groups.Values)
+                    if (candidate.CurrentGroup?.Name == groupName)
+                        return candidate;
+            }
+
+            return null;
+        }
+
         /// <param name="activeMask">
         /// Optional per-lane flags: false skips that lane's update entirely. Passing null
         /// updates every lane, which is the original behaviour.
@@ -498,10 +517,9 @@ namespace JANOARG.Shared.Data.ChartInfo
             FinalRotation = Quaternion.Euler(CurrentGroup.Rotation);
             originalUuid = originalUuid != 0 ? originalUuid : CurrentGroup.UUID;
 
-            if (CurrentGroup.GroupUuid != 0 && main.Groups.ContainsKey(CurrentGroup.GroupUuid))
+            LaneGroupManager group = main.ResolveGroupManager(CurrentGroup.GroupUuid, CurrentGroup.Group);
+            if (group != null)
             {
-                LaneGroupManager group = main.Groups[CurrentGroup.GroupUuid];
-
                 if (originalUuid == group.CurrentGroup.UUID)
                 {
                     Debug.LogError("Cyclical Lane group reference detected: " + CurrentGroup.Name);
@@ -939,9 +957,8 @@ namespace JANOARG.Shared.Data.ChartInfo
             FinalPosition = Current.Position;
             FinalRotation = Quaternion.Euler(Current.Rotation);
 
-            if (Current.GroupUuid != 0 && main.Groups.ContainsKey(Current.GroupUuid))
-                main.Groups[Current.GroupUuid]
-                    .Get(ref FinalPosition, ref FinalRotation);
+            LaneGroupManager parentGroup = main.ResolveGroupManager(Current.GroupUuid, Current.Group);
+            parentGroup?.Get(ref FinalPosition, ref FinalRotation);
 
             StartPosLocal = StartPos = verts[stepCount * 2 - 2] - Vector3.forward * CurrentDistance;
             StartPos = FinalRotation * StartPos + FinalPosition;

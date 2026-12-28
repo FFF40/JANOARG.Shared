@@ -49,10 +49,18 @@ namespace JANOARG.Shared.Data.ChartInfo
             };
 
             foreach (LaneGroup group in Groups)
-                clone.Groups.Add(group.DeepClone());
+            {
+                LaneGroup groupClone = group.DeepClone();
+                groupClone.GroupUuid = 0;
+                clone.Groups.Add(groupClone);
+            }
 
             foreach (Lane lane in Lanes)
-                clone.Lanes.Add(lane.DeepClone());
+            {
+                Lane laneClone = lane.DeepClone();
+                laneClone.GroupUuid = 0;
+                clone.Lanes.Add(laneClone);
+            }
 
             return clone;
         }
@@ -528,7 +536,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Rotation = new Vector3(Rotation.x, Rotation.y, Rotation.z),
                 Storyboard = Storyboard.SelfReference(),
                 Group = Group,
-                GroupUuid = 0,
+                GroupUuid = GroupUuid,
                 
                 // UUID CANNOT BE CLONED
                 UUID = 0
@@ -700,7 +708,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Position = new Vector3(Position.x, Position.y, Position.z),
                 Rotation = new Vector3(Rotation.x, Rotation.y, Rotation.z),
                 Group = Group,
-                GroupUuid = 0,
+                GroupUuid = GroupUuid,
                 StyleIndex = StyleIndex,
                 Storyboard = Storyboard.SelfReference(),
                 
