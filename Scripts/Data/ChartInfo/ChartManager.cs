@@ -126,13 +126,19 @@ namespace JANOARG.Shared.Data.ChartInfo
         /// </summary>
         private void MigrateStyleReferences(Chart chart)
         {
-            foreach (LaneStyle style in chart.Palette.LaneStyles)
+            for (var a = 0; a < chart.Palette.LaneStyles.Count; a++)
+            {
+                LaneStyle style = chart.Palette.LaneStyles[a];
                 if (style.UUID == 0)
-                    style.UUID = ++HighestUuid;
+                    style.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++HighestUuid;
+            }
 
-            foreach (HitStyle style in chart.Palette.HitStyles)
+            for (var a = 0; a < chart.Palette.HitStyles.Count; a++)
+            {
+                HitStyle style = chart.Palette.HitStyles[a];
                 if (style.UUID == 0)
-                    style.UUID = ++HighestUuid;
+                    style.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++HighestUuid;
+            }
 
             foreach (Lane lane in chart.Lanes)
             {
@@ -358,7 +364,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             {
                 LaneStyle source = pallete.LaneStyles[a];
                 if (source.UUID == 0)
-                    source.UUID = ++chartManager.HighestUuid;
+                    source.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++chartManager.HighestUuid;
                 var style = (LaneStyle)source.GetStoryboardableObject(pos);
 
                 if (LaneStyles.Count <= a)
@@ -385,7 +391,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             {
                 HitStyle source = pallete.HitStyles[a];
                 if (source.UUID == 0)
-                    source.UUID = ++chartManager.HighestUuid;
+                    source.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++chartManager.HighestUuid;
                 var style = (HitStyle)source.GetStoryboardableObject(pos);
 
                 if (HitStyles.Count <= a) HitStyles.Add(new HitStyleManager(style, pallete.BackgroundColor, chartManager));

@@ -151,6 +151,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     [System.Serializable]
     public class Palette : Storyboardable, IDeepClonable<Palette>
     {
+        // Reserved default style UUID (index 0 in legacy charts). Never remap on clone.
+        public const ulong DefaultStyleUuidConst = 0xA;
+
         public Color BackgroundColor = Color.black;
         public Color InterfaceColor  = Color.white;
 
