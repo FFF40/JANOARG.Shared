@@ -234,8 +234,9 @@ Interface: {EncodeColor(chart.Palette.InterfaceColor)}{EncodeStoryboard(chart.Pa
             string laneName  = !string.IsNullOrEmpty(lane.Name)?  $"\n{indent2}Name: {lane.Name}" : string.Empty;
             string laneGroup = !string.IsNullOrEmpty(lane.Group)? $"\n{indent2}Group: {lane.Group}" : string.Empty;
             string laneGroupUuid = lane.GroupUuid != 0 ? $"\n{indent2}GroupUuid: {EncodeUuid(lane.GroupUuid)}" : string.Empty;
+            string laneStyleUuid = lane.StyleUuid != 0 ? $"\n{indent2}StyleUuid: {EncodeUuid(lane.StyleUuid)}" : string.Empty;
 
-            string laneInfo = $"{laneName}{laneGroup}{laneGroupUuid}";
+            string laneInfo = $"{laneName}{laneGroup}{laneGroupUuid}{laneStyleUuid}";
             string laneStyleIndex = lane.StyleIndex.ToString(CultureInfo.InvariantCulture);
 
             string EncodeAllLaneStep()
@@ -304,8 +305,9 @@ Interface: {EncodeColor(chart.Palette.InterfaceColor)}{EncodeStoryboard(chart.Pa
                 : "-";
             
             string styleIndex = hit.StyleIndex.ToString(CultureInfo.InvariantCulture);
+            string styleUuid = hit.StyleUuid != 0 ? $"\n{indent2}StyleUuid: {EncodeUuid(hit.StyleUuid)}" : string.Empty;
             
-            string str = $"\n{indent}+ Hit {hit.Type} {hitObjectValues} {flickFlag} {styleIndex} {fakeFlag} {EncodeUuid(hit.UUID)}{EncodeStoryboard(hit, depth + INDENT_SIZE)}";
+            string str = $"\n{indent}+ Hit {hit.Type} {hitObjectValues} {flickFlag} {styleIndex} {fakeFlag} {EncodeUuid(hit.UUID)}{styleUuid}{EncodeStoryboard(hit, depth + INDENT_SIZE)}";
             return str;
         }
 

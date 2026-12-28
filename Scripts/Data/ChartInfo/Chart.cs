@@ -572,7 +572,8 @@ namespace JANOARG.Shared.Data.ChartInfo
         public string Group;
         public ulong  GroupUuid;
 
-        public int StyleIndex = 0;
+        public int   StyleIndex = 0;
+        public ulong StyleUuid;
 
         public LanePosition GetLanePosition(float time, float laneTime, Metronome timing)
         {
@@ -710,6 +711,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Group = Group,
                 GroupUuid = GroupUuid,
                 StyleIndex = StyleIndex,
+                StyleUuid = StyleUuid,
                 Storyboard = Storyboard.SelfReference(),
                 
                 // UUID CANNOT BE CLONED
@@ -894,7 +896,8 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public bool IsSimultaneous;
 
-        public int StyleIndex = 0;
+        public int   StyleIndex = 0;
+        public ulong StyleUuid;
 
         public bool IsFake;
 
@@ -935,6 +938,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Flickable = Flickable,
                 FlickDirection = FlickDirection,
                 StyleIndex = StyleIndex,
+                StyleUuid = StyleUuid,
                 IsFake = IsFake,
                 Storyboard = Storyboard.SelfReference(),
                 

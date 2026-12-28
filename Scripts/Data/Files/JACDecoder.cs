@@ -277,7 +277,7 @@ namespace JANOARG.Shared.Data.Files
                         string value = line[(pos + 2)..].Trim();
                         ulong metadataUuid = 0;
 
-                        if (key != "GroupUuid" && currentObject is IUuidIdentifiableChartObject)
+                        if (key != "GroupUuid" && key != "StyleUuid" && currentObject is IUuidIdentifiableChartObject)
                             value = ExtractUuidFromMetadata(value, out metadataUuid);
 
                         switch (currentObject)
@@ -401,6 +401,18 @@ namespace JANOARG.Shared.Data.Files
                                         break;
                                     case "GroupUuid":
                                         lane.GroupUuid = ParseUuidString(value);
+                                        break;
+                                    case "StyleUuid":
+                                        lane.StyleUuid = ParseUuidString(value);
+                                        break;
+                                }
+                                break;
+
+                            case HitObject hit:
+                                switch (key)
+                                {
+                                    case "StyleUuid":
+                                        hit.StyleUuid = ParseUuidString(value);
                                         break;
                                 }
                                 break;

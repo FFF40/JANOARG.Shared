@@ -66,6 +66,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             HighestUuid = SeedUuid();
             if (HighestUuid == 0) HighestUuid = 1;
             MigrateLegacyGroupReferences(chart);
+            MigrateStyleReferences(chart);
             MigrateTimestampUuids(chart);
             Update(time, pos);
 
@@ -117,6 +118,30 @@ namespace JANOARG.Shared.Data.ChartInfo
                 LaneGroup parent = chart.Groups.Find(g => g.Name == lane.Group);
                 if (parent != null)
                     lane.GroupUuid = parent.UUID;
+            }
+        }
+
+        /// <summary>
+        /// Assigns style UUIDs and migrates index-based style references to UUIDs.
+        /// </summary>
+        private void MigrateStyleReferences(Chart chart)
+        {
+            foreach (LaneStyle style in chart.Palette.LaneStyles)
+                if (style.UUID == 0)
+                    style.UUID = ++HighestUuid;
+
+            foreach (HitStyle style in chart.Palette.HitStyles)
+                if (style.UUID == 0)
+                    style.UUID = ++HighestUuid;
+
+            foreach (Lane lane in chart.Lanes)
+            {
+                if (lane.StyleUuid == 0 && lane.StyleIndex >= 0 && lane.StyleIndex < chart.Palette.LaneStyles.Count)
+                    lane.StyleUuid = chart.Palette.LaneStyles[lane.StyleIndex].UUID;
+
+                foreach (HitObject hit in lane.Objects)
+                    if (hit.StyleUuid == 0 && hit.StyleIndex >= 0 && hit.StyleIndex < chart.Palette.HitStyles.Count)
+                        hit.StyleUuid = chart.Palette.HitStyles[hit.StyleIndex].UUID;
             }
         }
 
@@ -300,8 +325,30 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public List<LaneStyleManager> LaneStyles = new();
         public List<HitStyleManager>  HitStyles  = new();
+        public Dictionary<ulong, LaneStyleManager> LaneStylesByUuid = new();
+        public Dictionary<ulong, HitStyleManager>  HitStylesByUuid  = new();
 
         public PalleteManager (ChartManager main) => chartManager = main;
+
+        public LaneStyleManager GetLaneStyle(ulong styleUuid, int fallbackIndex)
+        {
+            if (styleUuid != 0 && LaneStylesByUuid.TryGetValue(styleUuid, out LaneStyleManager style))
+                return style;
+
+            return fallbackIndex >= 0 && fallbackIndex < LaneStyles.Count
+                ? LaneStyles[fallbackIndex]
+                : null;
+        }
+
+        public HitStyleManager GetHitStyle(ulong styleUuid, int fallbackIndex)
+        {
+            if (styleUuid != 0 && HitStylesByUuid.TryGetValue(styleUuid, out HitStyleManager style))
+                return style;
+
+            return fallbackIndex >= 0 && fallbackIndex < HitStyles.Count
+                ? HitStyles[fallbackIndex]
+                : null;
+        }
         
         public void Update(Palette pallete, float pos)
         {
@@ -309,8 +356,10 @@ namespace JANOARG.Shared.Data.ChartInfo
 
             for (var a = 0; a < pallete.LaneStyles.Count; a++)
             {
-                var style = (LaneStyle)pallete.LaneStyles[a]
-                    .GetStoryboardableObject(pos);
+                LaneStyle source = pallete.LaneStyles[a];
+                if (source.UUID == 0)
+                    source.UUID = ++chartManager.HighestUuid;
+                var style = (LaneStyle)source.GetStoryboardableObject(pos);
 
                 if (LaneStyles.Count <= a)
                     LaneStyles.Add(new LaneStyleManager(style, chartManager));
@@ -327,10 +376,17 @@ namespace JANOARG.Shared.Data.ChartInfo
                 LaneStyles.RemoveAt(pallete.LaneStyles.Count);
             }
 
+            LaneStylesByUuid.Clear();
+            for (var a = 0; a < pallete.LaneStyles.Count; a++)
+                if (pallete.LaneStyles[a].UUID != 0)
+                    LaneStylesByUuid[pallete.LaneStyles[a].UUID] = LaneStyles[a];
+
             for (var a = 0; a < pallete.HitStyles.Count; a++)
             {
-                var style = (HitStyle)pallete.HitStyles[a]
-                    .GetStoryboardableObject(pos);
+                HitStyle source = pallete.HitStyles[a];
+                if (source.UUID == 0)
+                    source.UUID = ++chartManager.HighestUuid;
+                var style = (HitStyle)source.GetStoryboardableObject(pos);
 
                 if (HitStyles.Count <= a) HitStyles.Add(new HitStyleManager(style, pallete.BackgroundColor, chartManager));
                 else
@@ -345,6 +401,11 @@ namespace JANOARG.Shared.Data.ChartInfo
 
                 HitStyles.RemoveAt(pallete.HitStyles.Count);
             }
+
+            HitStylesByUuid.Clear();
+            for (var a = 0; a < pallete.HitStyles.Count; a++)
+                if (pallete.HitStyles[a].UUID != 0)
+                    HitStylesByUuid[pallete.HitStyles[a].UUID] = HitStyles[a];
         }
     }
 
