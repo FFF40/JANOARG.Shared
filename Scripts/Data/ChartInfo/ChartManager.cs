@@ -248,6 +248,9 @@ namespace JANOARG.Shared.Data.ChartInfo
                 }
 
                 var original = CurrentChart.Lanes[a];
+                if (original.UUID == 0)
+                    original.UUID = ++HighestUuid;
+                manager.Uuid = original.UUID;
 
                 // Deliberately inside the active branch: evaluating the storyboard at all is a
                 // real part of the saving, not just the mesh rebuild below it.
