@@ -322,6 +322,24 @@ namespace JANOARG.Shared.Data.ChartInfo
                 : null;
         }
 
+        public int GetEffectiveZOrder(Lane lane)
+        {
+            int zOrder = lane.ZOrder;
+            ulong groupUuid = lane.GroupUuid;
+            var visited = new HashSet<ulong>();
+
+            while (groupUuid != 0 && visited.Add(groupUuid) &&
+                   Groups.TryGetValue(groupUuid, out LaneGroupManager manager))
+            {
+                LaneGroup group = manager.CurrentGroup;
+                if (group == null) break;
+                zOrder += group.ZOrder;
+                groupUuid = group.GroupUuid;
+            }
+
+            return zOrder;
+        }
+
         /// <param name="activeMask">
         /// Optional per-lane flags: false skips that lane's update entirely. Passing null
         /// updates every lane, which is the original behaviour.
