@@ -66,6 +66,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             HighestUuid = SeedUuid();
             if (HighestUuid == 0) HighestUuid = 1;
             MigrateLegacyGroupReferences(chart);
+            MigrateTimestampUuids(chart);
             Update(time, pos);
 
             ulong SeedUuid()
@@ -116,6 +117,35 @@ namespace JANOARG.Shared.Data.ChartInfo
                 LaneGroup parent = chart.Groups.Find(g => g.Name == lane.Group);
                 if (parent != null)
                     lane.GroupUuid = parent.UUID;
+            }
+        }
+
+        /// <summary>
+        /// Gives storyboard timestamps missing UUIDs a stable identity when loading old charts.
+        /// </summary>
+        private void MigrateTimestampUuids(Chart chart)
+        {
+            void Ensure(Storyboardable storyboardable)
+            {
+                if (storyboardable?.Storyboard == null) return;
+                foreach (Timestamp timestamp in storyboardable.Storyboard.Timestamps)
+                    if (timestamp.UUID == 0)
+                        timestamp.UUID = HighestUuid++;
+            }
+
+            Ensure(chart.Camera);
+            Ensure(chart.Palette);
+
+            foreach (LaneStyle style in chart.Palette.LaneStyles) Ensure(style);
+            foreach (HitStyle style in chart.Palette.HitStyles) Ensure(style);
+
+            foreach (LaneGroup group in chart.Groups) Ensure(group);
+
+            foreach (Lane lane in chart.Lanes)
+            {
+                Ensure(lane);
+                foreach (LaneStep step in lane.LaneSteps) Ensure(step);
+                foreach (HitObject hit in lane.Objects) Ensure(hit);
             }
         }
 
