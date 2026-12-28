@@ -478,7 +478,7 @@ namespace JANOARG.Shared.Data.ChartInfo
         public Vector3 Rotation;
         public string  Group;
         public ulong   GroupUuid;
-        public int     ZOrder;
+        public int     ZOrder = int.MinValue;
 
         public override TimestampType[] timestampTypes => ThisTimestampTypes;
         public static TimestampType[] ThisTimestampTypes = {
@@ -576,7 +576,7 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public string Group;
         public ulong  GroupUuid;
-        public int    ZOrder;
+        public int    ZOrder = int.MinValue;
 
         public int   StyleIndex = 0;
         public ulong StyleUuid;

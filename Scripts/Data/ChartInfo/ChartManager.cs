@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -68,6 +69,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             MigrateLegacyGroupReferences(chart);
             MigrateStyleReferences(chart);
             MigrateTimestampUuids(chart);
+            EstimateMissingZOrder(chart);
             Update(time, pos);
 
             ulong SeedUuid()
@@ -88,6 +90,79 @@ namespace JANOARG.Shared.Data.ChartInfo
                     return BitConverter.ToUInt32(hash, 0);
                 }
             }
+        }
+
+        /// <summary>
+        /// Old files had no explicit z-order. Approximate it from first event time,
+        /// preserving list order as the tie-breaker.
+        /// </summary>
+        private void EstimateMissingZOrder(Chart chart)
+        {
+            double EarliestLaneTime(Lane lane)
+            {
+                double earliest = double.MaxValue;
+                foreach (LaneStep step in lane.LaneSteps)
+                    earliest = Math.Min(earliest, (double)step.Offset);
+                foreach (HitObject hit in lane.Objects)
+                    earliest = Math.Min(earliest, (double)hit.Offset);
+                return earliest;
+            }
+
+            var laneTimes = new Dictionary<Lane, double>();
+            foreach (Lane lane in chart.Lanes)
+                laneTimes[lane] = EarliestLaneTime(lane);
+
+            var groupTimes = new Dictionary<LaneGroup, double>();
+            double EarliestGroupTime(LaneGroup group, HashSet<LaneGroup> visiting)
+            {
+                if (groupTimes.TryGetValue(group, out double cached))
+                    return cached;
+                if (!visiting.Add(group))
+                    return double.MaxValue;
+
+                double earliest = double.MaxValue;
+                foreach (Timestamp ts in group.Storyboard.Timestamps)
+                    earliest = Math.Min(earliest, (double)ts.Offset);
+
+                foreach (LaneGroup child in chart.Groups)
+                    if (child != group && child.GroupUuid == group.UUID)
+                        earliest = Math.Min(earliest, EarliestGroupTime(child, visiting));
+
+                foreach (Lane lane in chart.Lanes)
+                    if (lane.GroupUuid == group.UUID && laneTimes.TryGetValue(lane, out double time))
+                        earliest = Math.Min(earliest, time);
+
+                visiting.Remove(group);
+                groupTimes[group] = earliest;
+                return earliest;
+            }
+
+            foreach (LaneGroup group in chart.Groups)
+                EarliestGroupTime(group, new HashSet<LaneGroup>());
+
+            int nextGroupOrder = chart.Groups.Count == 0
+                ? 0
+                : chart.Groups.Max(g => g.ZOrder == int.MinValue ? int.MinValue : g.ZOrder) + 1;
+            if (nextGroupOrder < 0) nextGroupOrder = 0;
+
+            foreach (var entry in chart.Groups
+                         .Select((g, i) => (group: g, index: i, time: groupTimes[g]))
+                         .Where(e => e.group.ZOrder == int.MinValue)
+                         .OrderBy(e => e.time)
+                         .ThenBy(e => e.index))
+                entry.group.ZOrder = nextGroupOrder++;
+
+            int nextLaneOrder = chart.Lanes.Count == 0
+                ? 0
+                : chart.Lanes.Max(l => l.ZOrder == int.MinValue ? int.MinValue : l.ZOrder) + 1;
+            if (nextLaneOrder < 0) nextLaneOrder = 0;
+
+            foreach (var entry in chart.Lanes
+                         .Select((l, i) => (lane: l, index: i, time: laneTimes[l]))
+                         .Where(e => e.lane.ZOrder == int.MinValue)
+                         .OrderBy(e => e.time)
+                         .ThenBy(e => e.index))
+                entry.lane.ZOrder = nextLaneOrder++;
         }
 
         /// <summary>
