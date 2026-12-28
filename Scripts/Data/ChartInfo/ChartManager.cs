@@ -63,6 +63,8 @@ namespace JANOARG.Shared.Data.ChartInfo
             PalleteManager = new PalleteManager(this);
             CurrentChart = chart;
             CurrentSpeed = speed;
+            HighestUuid = SeedUuid();
+            if (HighestUuid == 0) HighestUuid = 1;
             Update(time, pos);
 
             ulong SeedUuid()
