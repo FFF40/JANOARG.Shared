@@ -153,8 +153,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [Serializable]
-    public class BPMStop : IDeepClonable<BPMStop>
+    public class BPMStop : IDeepClonable<BPMStop>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public float Offset;
         public float BPM;
         public int   Signature = 4;
@@ -171,6 +172,7 @@ namespace JANOARG.Shared.Data.ChartInfo
         {
             BPMStop clone = new(BPM, Offset)
             {
+                UUID = 0,
                 Signature = Signature
             };
 
