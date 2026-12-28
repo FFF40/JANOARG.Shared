@@ -91,6 +91,66 @@ namespace JANOARG.Shared.Data.ChartInfo
         }
 
         /// <summary>
+        /// Ensures every chart entity, style, and storyboard timestamp has a UUID.
+        /// Used before operations (like timing preservation) that key objects by UUID.
+        /// </summary>
+        public void EnsureChartUuids(Chart chart)
+        {
+            if (chart == null) return;
+
+            void EnsureStoryboard(Storyboardable storyboardable)
+            {
+                if (storyboardable?.Storyboard == null) return;
+                foreach (Timestamp timestamp in storyboardable.Storyboard.Timestamps)
+                    if (timestamp.UUID == 0)
+                        timestamp.UUID = ++HighestUuid;
+            }
+
+            for (var a = 0; a < chart.Palette.LaneStyles.Count; a++)
+            {
+                LaneStyle style = chart.Palette.LaneStyles[a];
+                if (style.UUID == 0)
+                    style.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++HighestUuid;
+                EnsureStoryboard(style);
+            }
+
+            for (var a = 0; a < chart.Palette.HitStyles.Count; a++)
+            {
+                HitStyle style = chart.Palette.HitStyles[a];
+                if (style.UUID == 0)
+                    style.UUID = a == 0 ? Palette.DefaultStyleUuidConst : ++HighestUuid;
+                EnsureStoryboard(style);
+            }
+
+            foreach (LaneGroup group in chart.Groups)
+            {
+                if (group.UUID == 0) group.UUID = ++HighestUuid;
+                EnsureStoryboard(group);
+            }
+
+            foreach (Lane lane in chart.Lanes)
+            {
+                if (lane.UUID == 0) lane.UUID = ++HighestUuid;
+                EnsureStoryboard(lane);
+
+                foreach (LaneStep step in lane.LaneSteps)
+                {
+                    if (step.UUID == 0) step.UUID = ++HighestUuid;
+                    EnsureStoryboard(step);
+                }
+
+                foreach (HitObject hit in lane.Objects)
+                {
+                    if (hit.UUID == 0) hit.UUID = ++HighestUuid;
+                    EnsureStoryboard(hit);
+                }
+            }
+
+            EnsureStoryboard(chart.Palette);
+            EnsureStoryboard(chart.Camera);
+        }
+
+        /// <summary>
         /// Legacy charts reference parent groups by name only. Fill in their missing UUIDs
         /// once so all runtime parent lookups can stay UUID-based.
         /// </summary>
