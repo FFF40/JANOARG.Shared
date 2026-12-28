@@ -65,6 +65,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             CurrentSpeed = speed;
             HighestUuid = SeedUuid();
             if (HighestUuid == 0) HighestUuid = 1;
+            MigrateLegacyGroupReferences(chart);
             Update(time, pos);
 
             ulong SeedUuid()
@@ -84,6 +85,37 @@ namespace JANOARG.Shared.Data.ChartInfo
                     byte[] hash = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(seedString));
                     return BitConverter.ToUInt32(hash, 0);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Legacy charts reference parent groups by name only. Fill in their missing UUIDs
+        /// once so all runtime parent lookups can stay UUID-based.
+        /// </summary>
+        private void MigrateLegacyGroupReferences(Chart chart)
+        {
+            foreach (LaneGroup group in chart.Groups)
+                if (group.UUID == 0)
+                    group.UUID = HighestUuid++;
+
+            foreach (LaneGroup group in chart.Groups)
+            {
+                if (group.GroupUuid != 0 || string.IsNullOrEmpty(group.Group))
+                    continue;
+
+                LaneGroup parent = chart.Groups.Find(g => g != group && g.Name == group.Group);
+                if (parent != null)
+                    group.GroupUuid = parent.UUID;
+            }
+
+            foreach (Lane lane in chart.Lanes)
+            {
+                if (lane.GroupUuid != 0 || string.IsNullOrEmpty(lane.Group))
+                    continue;
+
+                LaneGroup parent = chart.Groups.Find(g => g.Name == lane.Group);
+                if (parent != null)
+                    lane.GroupUuid = parent.UUID;
             }
         }
 
