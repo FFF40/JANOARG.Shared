@@ -71,6 +71,7 @@ namespace JANOARG.Shared.Data.ChartInfo
             MigrateStyleReferences(chart);
             MigrateTimestampUuids(chart);
             EstimateMissingZOrder(chart);
+            WarnDuplicateZOrders(chart);
             Update(time, pos);
 
             ulong SeedUuid()
@@ -178,6 +179,14 @@ namespace JANOARG.Shared.Data.ChartInfo
                          .OrderBy(e => e.time)
                          .ThenBy(e => e.index))
                 entry.lane.ZOrder = nextLaneOrder++;
+        }
+
+        private static void WarnDuplicateZOrders(Chart chart)
+        {
+            foreach (var dup in chart.Groups.GroupBy(g => g.ZOrder).Where(g => g.Count() > 1))
+                Debug.LogWarning($"Duplicate LaneGroup Z-Order {dup.Key} is used by {dup.Count()} groups.");
+            foreach (var dup in chart.Lanes.GroupBy(l => l.ZOrder).Where(g => g.Count() > 1))
+                Debug.LogWarning($"Duplicate Lane Z-Order {dup.Key} is used by {dup.Count()} lanes.");
         }
 
         /// <summary>
