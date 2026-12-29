@@ -44,6 +44,7 @@ namespace JANOARG.Shared.Data.ChartInfo
         public int   FlicksRemaining;
 
         private readonly List<ulong> _GroupKeyScratch = new();
+        private readonly List<ulong> _ZOrderVisitedScratch = new();
 
         // Matches the granularity the Client instruments LanePlayer/PlayerScreen at, so the
         // two profiles can be read against each other.
@@ -338,16 +339,26 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public ulong GetEffectiveZOrder(Lane lane)
         {
-            ulong zOrder = lane.ZOrder;
-            ulong groupUuid = lane.GroupUuid;
-            var visited = new HashSet<ulong>();
+            if (lane == null) return 0;
 
-            while (groupUuid != 0 && visited.Add(groupUuid) &&
+            ulong zOrder = lane.ZOrder == Chart.UnassignedZOrder ? 0 : lane.ZOrder;
+            ulong groupUuid = lane.GroupUuid;
+            _ZOrderVisitedScratch.Clear();
+
+            while (groupUuid != 0 && !_ZOrderVisitedScratch.Contains(groupUuid) &&
                    Groups.TryGetValue(groupUuid, out LaneGroupManager manager))
             {
+                _ZOrderVisitedScratch.Add(groupUuid);
                 LaneGroup group = manager.CurrentGroup;
                 if (group == null) break;
-                zOrder += group.ZOrder;
+
+                if (group.ZOrder != Chart.UnassignedZOrder)
+                {
+                    if (ulong.MaxValue - zOrder < group.ZOrder)
+                        return ulong.MaxValue;
+                    zOrder += group.ZOrder;
+                }
+
                 groupUuid = group.GroupUuid;
             }
 
