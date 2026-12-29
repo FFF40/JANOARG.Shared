@@ -140,26 +140,40 @@ namespace JANOARG.Shared.Data.ChartInfo
             foreach (LaneGroup group in chart.Groups)
                 EarliestGroupTime(group, new HashSet<LaneGroup>());
 
-            int nextGroupOrder = chart.Groups.Count == 0
-                ? 0
-                : chart.Groups.Max(g => g.ZOrder == int.MinValue ? int.MinValue : g.ZOrder) + 1;
-            if (nextGroupOrder < 0) nextGroupOrder = 0;
+            uint nextGroupOrder = 0;
+            bool hasGroupOrder = false;
+            uint maxGroupOrder = 0;
+            foreach (LaneGroup group in chart.Groups)
+            {
+                if (group.ZOrder == Chart.UnassignedZOrder) continue;
+                if (!hasGroupOrder || group.ZOrder > maxGroupOrder) maxGroupOrder = group.ZOrder;
+                hasGroupOrder = true;
+            }
+            if (hasGroupOrder && maxGroupOrder < uint.MaxValue - 1)
+                nextGroupOrder = maxGroupOrder + 1;
 
             foreach (var entry in chart.Groups
                          .Select((g, i) => (group: g, index: i, time: groupTimes[g]))
-                         .Where(e => e.group.ZOrder == int.MinValue)
+                         .Where(e => e.group.ZOrder == Chart.UnassignedZOrder)
                          .OrderBy(e => e.time)
                          .ThenBy(e => e.index))
                 entry.group.ZOrder = nextGroupOrder++;
 
-            int nextLaneOrder = chart.Lanes.Count == 0
-                ? 0
-                : chart.Lanes.Max(l => l.ZOrder == int.MinValue ? int.MinValue : l.ZOrder) + 1;
-            if (nextLaneOrder < 0) nextLaneOrder = 0;
+            uint nextLaneOrder = 0;
+            bool hasLaneOrder = false;
+            uint maxLaneOrder = 0;
+            foreach (Lane lane in chart.Lanes)
+            {
+                if (lane.ZOrder == Chart.UnassignedZOrder) continue;
+                if (!hasLaneOrder || lane.ZOrder > maxLaneOrder) maxLaneOrder = lane.ZOrder;
+                hasLaneOrder = true;
+            }
+            if (hasLaneOrder && maxLaneOrder < uint.MaxValue - 1)
+                nextLaneOrder = maxLaneOrder + 1;
 
             foreach (var entry in chart.Lanes
                          .Select((l, i) => (lane: l, index: i, time: laneTimes[l]))
-                         .Where(e => e.lane.ZOrder == int.MinValue)
+                         .Where(e => e.lane.ZOrder == Chart.UnassignedZOrder)
                          .OrderBy(e => e.time)
                          .ThenBy(e => e.index))
                 entry.lane.ZOrder = nextLaneOrder++;
@@ -322,9 +336,9 @@ namespace JANOARG.Shared.Data.ChartInfo
                 : null;
         }
 
-        public int GetEffectiveZOrder(Lane lane)
+        public ulong GetEffectiveZOrder(Lane lane)
         {
-            int zOrder = lane.ZOrder;
+            ulong zOrder = lane.ZOrder;
             ulong groupUuid = lane.GroupUuid;
             var visited = new HashSet<ulong>();
 

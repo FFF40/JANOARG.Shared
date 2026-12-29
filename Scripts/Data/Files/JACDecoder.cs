@@ -346,7 +346,7 @@ namespace JANOARG.Shared.Data.Files
                                         group.GroupUuid = ParseUuidString(value);
                                         break;
                                     case "ZOrder":
-                                        group.ZOrder = ParseInt(value);
+                                        group.ZOrder = ParseUInt(value);
                                         break;
                                 }
                                 break;
@@ -409,7 +409,7 @@ namespace JANOARG.Shared.Data.Files
                                         lane.StyleUuid = ParseUuidString(value);
                                         break;
                                     case "ZOrder":
-                                        lane.ZOrder = ParseInt(value);
+                                        lane.ZOrder = ParseUInt(value);
                                         break;
                                 }
                                 break;
@@ -584,6 +584,13 @@ namespace JANOARG.Shared.Data.Files
             }
         }
         
+        private static uint ParseUInt(string number)
+        {
+            if (uint.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint value))
+                return value;
+            return (uint)Math.Max(0, ParseInt(number));
+        }
+
         private static int ParseInt(string number)
         {
             return int.Parse(number, CultureInfo.InvariantCulture);

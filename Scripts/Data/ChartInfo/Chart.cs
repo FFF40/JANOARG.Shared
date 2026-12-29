@@ -13,6 +13,8 @@ namespace JANOARG.Shared.Data.ChartInfo
     [System.Serializable]
     public class Chart : IDeepClonable<Chart>
     {
+        public const uint UnassignedZOrder = uint.MaxValue;
+
         public string DifficultyName  = "Normal";
         public string DifficultyLevel = "6";
         public int    DifficultyIndex = 1;
@@ -478,7 +480,7 @@ namespace JANOARG.Shared.Data.ChartInfo
         public Vector3 Rotation;
         public string  Group;
         public ulong   GroupUuid;
-        public int     ZOrder = int.MinValue;
+        public uint    ZOrder = Chart.UnassignedZOrder;
 
         public override TimestampType[] timestampTypes => ThisTimestampTypes;
         public static TimestampType[] ThisTimestampTypes = {
@@ -576,7 +578,7 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public string Group;
         public ulong  GroupUuid;
-        public int    ZOrder = int.MinValue;
+        public uint   ZOrder = Chart.UnassignedZOrder;
 
         public int   StyleIndex = 0;
         public ulong StyleUuid;
