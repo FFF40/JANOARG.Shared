@@ -264,7 +264,7 @@ namespace JANOARG.Shared.Data.ChartInfo
                 if (group.GroupUuid != 0 || string.IsNullOrEmpty(group.Group))
                     continue;
 
-                LaneGroup parent = chart.Groups.Find(g => g != group && g.Name == group.Group);
+                LaneGroup parent = ResolveLegacyGroup(chart, group.Group, group, $"group '{group.Name}'");
                 if (parent != null)
                     group.GroupUuid = parent.UUID;
             }
@@ -274,10 +274,28 @@ namespace JANOARG.Shared.Data.ChartInfo
                 if (lane.GroupUuid != 0 || string.IsNullOrEmpty(lane.Group))
                     continue;
 
-                LaneGroup parent = chart.Groups.Find(g => g.Name == lane.Group);
+                LaneGroup parent = ResolveLegacyGroup(chart, lane.Group, null, $"lane '{lane.Name}'");
                 if (parent != null)
                     lane.GroupUuid = parent.UUID;
             }
+        }
+
+        private static LaneGroup ResolveLegacyGroup(Chart chart, string groupName, LaneGroup exclude, string owner)
+        {
+            LaneGroup match = null;
+            int matchCount = 0;
+
+            foreach (LaneGroup candidate in chart.Groups)
+            {
+                if (candidate == exclude || candidate.Name != groupName) continue;
+                if (match == null) match = candidate;
+                matchCount++;
+            }
+
+            if (matchCount > 1)
+                Debug.LogWarning($"Legacy group reference '{groupName}' on {owner} is ambiguous ({matchCount} groups share that name); using the first match.");
+
+            return match;
         }
 
         /// <summary>
