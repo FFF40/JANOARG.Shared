@@ -635,9 +635,9 @@ namespace JANOARG.Shared.Data.ChartInfo
         private string _laneMaterialName;
         private string _judgeMaterialName;
 
-        public LaneStyleManager(LaneStyle style, ChartManager main)
+        public LaneStyleManager(LaneStyle style, ChartManager main = null)
         {
-            Uuid = style.UUID > 0 ? style.UUID : style.UUID = main.HighestUuid++;
+            Uuid = style.UUID > 0 ? style.UUID : (style.UUID = main != null ? main.HighestUuid++ : 0);
             Update(style);
         }
 
@@ -697,9 +697,9 @@ namespace JANOARG.Shared.Data.ChartInfo
         private string _highlightGlowMaterialName;
         private string _holdTailMaterialName;
 
-        public HitStyleManager(HitStyle style, Color background, ChartManager main)
+        public HitStyleManager(HitStyle style, Color background, ChartManager main = null)
         {
-            Uuid = style.UUID > 0 ? style.UUID : style.UUID = main.HighestUuid++;
+            Uuid = style.UUID > 0 ? style.UUID : (style.UUID = main != null ? main.HighestUuid++ : 0);
             Update(style, background);
         }
 
