@@ -26,6 +26,8 @@ Shader "JANOARG/Lane/Default"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
+            // make fog work
+            #pragma multi_compile_fog
 
             #include "UnityCG.cginc"
 
@@ -46,6 +48,7 @@ Shader "JANOARG/Lane/Default"
                 float2 uv : TEXCOORD0;
                 float3 worldPos : TEXCOORD1;
                 float4 vertex : SV_POSITION;
+                UNITY_FOG_COORDS(2)
             };
 
             v2f vert(appdata v)
@@ -54,6 +57,7 @@ Shader "JANOARG/Lane/Default"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
+                UNITY_TRANSFER_FOG(o, o.vertex);
                 return o;
             }
 
@@ -65,6 +69,13 @@ Shader "JANOARG/Lane/Default"
                 float fadeAlpha = 1 - saturate((dist - _FadeStart) / (_FadeEnd - _FadeStart));
 
                 float alpha = c.a * fadeAlpha;
+
+                // Fog fades the ribbon out with distance, the same way the hit shader does it.
+                // fogCoord only exists in the fog-enabled variants; multi_compile_fog also
+                // generates FOG_OFF, where UNITY_FOG_COORDS declares nothing.
+                #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                    alpha *= min(max(i.fogCoord.x, 0) * 1.2, 1);
+                #endif
 
                 // The far end of every lane fades to alpha 0 but still rasterises and blends.
                 // Discard those fragments: for a ZWrite-off transparent pass this is pure
