@@ -73,8 +73,16 @@ Shader "JANOARG/Lane/Default"
                 // Fog fades the ribbon out with distance, the same way the hit shader does it.
                 // fogCoord only exists in the fog-enabled variants; multi_compile_fog also
                 // generates FOG_OFF, where UNITY_FOG_COORDS declares nothing.
+                // UNITY_TRANSFER_FOG stores the fog factor itself on the mobile/SM2.0 path but
+                // the clip-space z on SM3.0, where it has to be converted; reading fogCoord.x
+                // raw only lined up by accident under reversed-Z.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
-                    alpha *= min(max(i.fogCoord.x, 0), 1);
+                    #if (SHADER_TARGET < 30) || defined(SHADER_API_MOBILE)
+                        alpha *= saturate(i.fogCoord.x);
+                    #else
+                        UNITY_CALC_FOG_FACTOR(i.fogCoord.x);
+                        alpha *= saturate(unityFogFactor);
+                    #endif
                 #endif
 
                 // The far end of every lane fades to alpha 0 but still rasterises and blends.

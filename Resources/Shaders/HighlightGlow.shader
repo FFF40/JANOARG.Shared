@@ -79,9 +79,18 @@ Shader "JANOARG/HighlightGlow/Default"
             {
                 fixed4 col = tex2D(_MainTex, i.uv) * i.color;
 
+                // Visibility the scene fog leaves here, the same value UNITY_APPLY_FOG would
+                // use: UNITY_TRANSFER_FOG stores the fog factor itself on the mobile/SM2.0
+                // path but the clip-space z on SM3.0, where it has to be converted. Reading
+                // fogCoord.x raw only lined up by accident under reversed-Z.
                 float fade = 1;
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
-                    fade = min(max(i.fogCoord.x, 0), 1);
+                    #if (SHADER_TARGET < 30) || defined(SHADER_API_MOBILE)
+                        fade = saturate(i.fogCoord.x);
+                    #else
+                        UNITY_CALC_FOG_FACTOR(i.fogCoord.x);
+                        fade = saturate(unityFogFactor);
+                    #endif
                 #endif
                 col.a *= fade;
 
