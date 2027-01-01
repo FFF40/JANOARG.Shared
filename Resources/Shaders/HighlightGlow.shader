@@ -73,20 +73,15 @@ Shader "JANOARG/HighlightGlow/Default"
                 return o;
             }
 
-            // The fog coordinate is the project's lane fade: linear 0-200, matching the
-            // 200 unit cull distance in LanePlayer, so it ramps across the whole visible
-            // lane rather than only at spawn. Without it the glow pops in while the note
-            // it belongs to fades.
-            // The 1.2x is deliberate and preserved from the original Hit shader: it puts
-            // the glow at full opacity within z <= 33 while the note carries on ramping,
-            // so the cue stays stronger than the note it marks.
+            // The fog coordinate is the visibility the scene fog leaves at this distance, so the
+            // glow fades exactly as fast as the note it marks and they never separate.
             fixed4 frag (v2f i) : SV_Target
             {
                 fixed4 col = tex2D(_MainTex, i.uv) * i.color;
 
                 float fade = 1;
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
-                    fade = min(max(i.fogCoord.x, 0) * 1.2, 1);
+                    fade = min(max(i.fogCoord.x, 0), 1);
                 #endif
                 col.a *= fade;
 

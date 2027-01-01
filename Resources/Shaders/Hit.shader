@@ -65,7 +65,7 @@ Shader "JANOARG/Hit/Default"
                 // also generates FOG_OFF, where UNITY_FOG_COORDS declares nothing.
                 float fade = 1;
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
-                    fade = min(max(i.fogCoord.x, 0) * 1.2, 1);
+                    fade = min(max(i.fogCoord.x, 0), 1);
                 #endif
                 col.a *= fade;
                 return col;

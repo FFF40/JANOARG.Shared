@@ -74,7 +74,7 @@ Shader "JANOARG/Lane/Default"
                 // fogCoord only exists in the fog-enabled variants; multi_compile_fog also
                 // generates FOG_OFF, where UNITY_FOG_COORDS declares nothing.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
-                    alpha *= min(max(i.fogCoord.x, 0) * 1.2, 1);
+                    alpha *= min(max(i.fogCoord.x, 0), 1);
                 #endif
 
                 // The far end of every lane fades to alpha 0 but still rasterises and blends.
