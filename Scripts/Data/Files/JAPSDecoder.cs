@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Globalization;
 using JANOARG.Shared.Utils.Animation;
 using JANOARG.Shared.Data.ChartInfo;
@@ -8,7 +9,7 @@ namespace JANOARG.Shared.Data.Files
 {
     public class JAPSDecoder
     {
-        public const int FORMAT_VERSION = 2;
+        public const int FORMAT_VERSION = 3;
         public const int INDENT_SIZE    = 2;
 
         public static PlayableSong Decode(string str)
@@ -108,7 +109,8 @@ namespace JANOARG.Shared.Data.Files
                                 BPMStop stop = new(ParseFloat(tokens[3]), ParseFloat(tokens[2]))
                                 {
                                     Signature = ParseInt(tokens[4]),
-                                    Significant = tokens[5] == "S"
+                                    Significant = tokens[5] == "S",
+                                    UUID = tokens.Length > 6 ? ParseUuidString(tokens[6]) : 0
                                 };
 
                                 decodingSong.Timing.Stops.Add(stop);
@@ -268,7 +270,31 @@ namespace JANOARG.Shared.Data.Files
                 throw new Exception($"An error occurred while trying to decode line {index}:\nContent: {lines[index - 1]}\nException: {e}");
             }
 
+            ulong nextBpmUuid = 0xB000000000000000UL;
+            foreach (BPMStop stop in decodingSong.Timing.Stops)
+                if (stop.UUID == 0)
+                    stop.UUID = nextBpmUuid++;
+
             return decodingSong;
+        }
+
+        private static ulong ParseUuidString(string str)
+        {
+            if (string.IsNullOrEmpty(str)) return 0;
+            str = str.Trim();
+            if (str.StartsWith("@")) str = str[1..];
+            if (string.IsNullOrEmpty(str)) return 0;
+
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(str);
+                if (bytes.Length == 8)
+                    return BinaryPrimitives.ReadUInt64LittleEndian(bytes);
+            }
+            catch
+            {
+            }
+            return 0;
         }
 
         private static T ParseEnum<T>(string str) where T : Enum

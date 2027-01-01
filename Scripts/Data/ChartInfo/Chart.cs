@@ -13,6 +13,8 @@ namespace JANOARG.Shared.Data.ChartInfo
     [System.Serializable]
     public class Chart : IDeepClonable<Chart>
     {
+        public const uint UnassignedZOrder = uint.MaxValue;
+
         public string DifficultyName  = "Normal";
         public string DifficultyLevel = "6";
         public int    DifficultyIndex = 1;
@@ -45,14 +47,22 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Camera = Camera.DeepClone(),
                 Palette = Palette.DeepClone(),
                 CameraPivot = new Vector3(CameraPivot.x, CameraPivot.y, CameraPivot.z),
-                CameraRotation = new Vector3(CameraRotation.x, CameraRotation.y, CameraRotation.z)
+                CameraRotation = new Vector3(CameraRotation.x, CameraRotation.y, CameraRotation.z),
             };
 
             foreach (LaneGroup group in Groups)
-                clone.Groups.Add(group.DeepClone());
+            {
+                LaneGroup groupClone = group.DeepClone();
+                groupClone.GroupUuid = 0;
+                clone.Groups.Add(groupClone);
+            }
 
             foreach (Lane lane in Lanes)
-                clone.Lanes.Add(lane.DeepClone());
+            {
+                Lane laneClone = lane.DeepClone();
+                laneClone.GroupUuid = 0;
+                clone.Lanes.Add(laneClone);
+            }
 
             return clone;
         }
@@ -143,6 +153,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     [System.Serializable]
     public class Palette : Storyboardable, IDeepClonable<Palette>
     {
+        // Reserved default style UUID (index 0 in legacy charts). Never remap on clone.
+        public const ulong DefaultStyleUuidConst = 0xA;
+
         public Color BackgroundColor = Color.black;
         public Color InterfaceColor  = Color.white;
 
@@ -225,8 +238,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class LaneStyle : Storyboardable, IDeepClonable<LaneStyle>
+    public class LaneStyle : Storyboardable, IDeepClonable<LaneStyle>, IUuidIdentifiableChartObject
     {
+        public ulong  UUID { get; set; }
         public string Name;
 
         public string LaneMaterial    = "Default";
@@ -314,7 +328,10 @@ namespace JANOARG.Shared.Data.ChartInfo
                 JudgeMaterial = JudgeMaterial,
                 JudgeColorTarget = JudgeColorTarget,
                 JudgeColor = new Color(JudgeColor.r, JudgeColor.g, JudgeColor.b, JudgeColor.a),
-                Storyboard = Storyboard.SelfReference()
+                Storyboard = Storyboard.SelfReference(),
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             return clone;
@@ -322,8 +339,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class HitStyle : Storyboardable, IDeepClonable<HitStyle>
+    public class HitStyle : Storyboardable, IDeepClonable<HitStyle>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public string Name;
 
         public string MainMaterial    = "Default";
@@ -443,7 +461,10 @@ namespace JANOARG.Shared.Data.ChartInfo
                 HoldTailMaterial = HoldTailMaterial,
                 HoldTailColorTarget = HoldTailColorTarget,
                 HoldTailColor = new Color(HoldTailColor.r, HoldTailColor.g, HoldTailColor.b, HoldTailColor.a),
-                Storyboard = Storyboard.SelfReference()
+                Storyboard = Storyboard.SelfReference(),
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             return clone;
@@ -451,12 +472,15 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class LaneGroup : DirtyTrackedStoryboardable, IDeepClonable<LaneGroup>
+    public class LaneGroup : DirtyTrackedStoryboardable, IDeepClonable<LaneGroup>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public string  Name;
         public Vector3 Position;
         public Vector3 Rotation;
         public string  Group;
+        public ulong   GroupUuid;
+        public uint    ZOrder = Chart.UnassignedZOrder;
 
         public override TimestampType[] timestampTypes => ThisTimestampTypes;
         public static TimestampType[] ThisTimestampTypes = {
@@ -517,7 +541,12 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Position = new Vector3(Position.x, Position.y, Position.z),
                 Rotation = new Vector3(Rotation.x, Rotation.y, Rotation.z),
                 Storyboard = Storyboard.SelfReference(),
-                Group = Group
+                Group = Group,
+                GroupUuid = GroupUuid,
+                ZOrder = ZOrder,
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             return clone;
@@ -533,8 +562,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class Lane : DirtyTrackedStoryboardable, IDeepClonable<Lane>
+    public class Lane : DirtyTrackedStoryboardable, IDeepClonable<Lane>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public string Name;
 
         public List<HitObject> Objects   = new();
@@ -547,8 +577,11 @@ namespace JANOARG.Shared.Data.ChartInfo
         public Vector3 Rotation;
 
         public string Group;
+        public ulong  GroupUuid;
+        public uint   ZOrder = Chart.UnassignedZOrder;
 
-        public int StyleIndex = 0;
+        public int   StyleIndex = 0;
+        public ulong StyleUuid;
 
         public LanePosition GetLanePosition(float time, float laneTime, Metronome timing)
         {
@@ -684,8 +717,14 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Position = new Vector3(Position.x, Position.y, Position.z),
                 Rotation = new Vector3(Rotation.x, Rotation.y, Rotation.z),
                 Group = Group,
+                GroupUuid = GroupUuid,
+                ZOrder = ZOrder,
                 StyleIndex = StyleIndex,
-                Storyboard = Storyboard.SelfReference()
+                StyleUuid = StyleUuid,
+                Storyboard = Storyboard.SelfReference(),
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             foreach (HitObject obj in Objects)
@@ -699,8 +738,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class LaneStep : DirtyTrackedStoryboardable, IDeepClonable<LaneStep>
+    public class LaneStep : DirtyTrackedStoryboardable, IDeepClonable<LaneStep>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public BeatPosition Offset = new();
 
         [FormerlySerializedAs("StartPos")]
@@ -786,7 +826,10 @@ namespace JANOARG.Shared.Data.ChartInfo
                 EndEaseX = EndEaseX,
                 EndEaseY = EndEaseY,
                 Speed = Speed,
-                Storyboard = Storyboard.SelfReference()
+                Storyboard = Storyboard.SelfReference(),
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             return clone;
@@ -848,8 +891,9 @@ namespace JANOARG.Shared.Data.ChartInfo
     }
 
     [System.Serializable]
-    public class HitObject : DirtyTrackedStoryboardable, IDeepClonable<HitObject>
+    public class HitObject : DirtyTrackedStoryboardable, IDeepClonable<HitObject>, IUuidIdentifiableChartObject
     {
+        public ulong UUID { get; set; }
         public HitType      Type;
         public BeatPosition Offset = new();
         public float        Position;
@@ -861,7 +905,8 @@ namespace JANOARG.Shared.Data.ChartInfo
 
         public bool IsSimultaneous;
 
-        public int StyleIndex = 0;
+        public int   StyleIndex = 0;
+        public ulong StyleUuid;
 
         public bool IsFake;
 
@@ -902,8 +947,12 @@ namespace JANOARG.Shared.Data.ChartInfo
                 Flickable = Flickable,
                 FlickDirection = FlickDirection,
                 StyleIndex = StyleIndex,
+                StyleUuid = StyleUuid,
                 IsFake = IsFake,
-                Storyboard = Storyboard.SelfReference()
+                Storyboard = Storyboard.SelfReference(),
+                
+                // UUID CANNOT BE CLONED
+                UUID = 0
             };
 
             return clone;

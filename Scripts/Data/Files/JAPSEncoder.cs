@@ -1,3 +1,5 @@
+using System;
+using System.Buffers.Binary;
 using System.Globalization;
 using JANOARG.Shared.Data.ChartInfo;
 using UnityEngine;
@@ -6,7 +8,7 @@ namespace JANOARG.Shared.Data.Files
 {
     public class JAPSEncoder
     {
-        public const int FORMAT_VERSION = 2;
+        public const int FORMAT_VERSION = 3;
         public const int INDENT_SIZE    = 2;
 
         public static string Encode(PlayableSong song, string clipName)
@@ -94,9 +96,10 @@ Interface: {EncodeColor(song.InterfaceColor)}
             string indent2 = new(' ', depth + INDENT_SIZE);
 
             string significantFlag = stop.Significant ? "S" : "_";
+            string uuidToken = stop.UUID != 0 ? $" {EncodeUuid(stop.UUID)}" : string.Empty;
             
             string str =
-                $"{indent}+ BPM {stop.Offset.ToString(CultureInfo.InvariantCulture)} {stop.BPM.ToString(CultureInfo.InvariantCulture)} {stop.Signature.ToString(CultureInfo.InvariantCulture)} {significantFlag}\n";
+                $"{indent}+ BPM {stop.Offset.ToString(CultureInfo.InvariantCulture)} {stop.BPM.ToString(CultureInfo.InvariantCulture)} {stop.Signature.ToString(CultureInfo.InvariantCulture)} {significantFlag}{uuidToken}\n";
 
             return str;
         }
@@ -116,6 +119,15 @@ Interface: {EncodeColor(song.InterfaceColor)}
 ";
 
             return str;
+        }
+
+        private static string EncodeUuid(ulong uuid)
+        {
+            if (uuid == 0) return string.Empty;
+
+            Span<byte> bytes = stackalloc byte[8];
+            BinaryPrimitives.WriteUInt64LittleEndian(bytes, uuid);
+            return $"@{Convert.ToBase64String(bytes)}";
         }
 
         public static string EncodeVector(Vector2 vec)
